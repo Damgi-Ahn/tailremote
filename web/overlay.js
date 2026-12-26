@@ -569,6 +569,7 @@ export function initOverlay({
     $('switchDirection').hidden = true;
     $('keepDirection').hidden = true;
     $('addVirtualButton').hidden = true;
+    $('startVideo').hidden = true;
     $('dataSaverButton').hidden = true;
     $('fallbackH264Button').hidden = true;
     $('reconnect').hidden = !failed;
@@ -641,6 +642,7 @@ export function initOverlay({
         sub.textContent = t('conn.diagNoVideo');
       } else {
         sub.textContent = t('conn.diagDecode');
+        if (decoded > 0 && $('screen').paused) $('startVideo').hidden = false;
       }
       sub.hidden = false;
       const host = getHost();

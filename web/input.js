@@ -629,6 +629,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     onHardwareKey: hardwareKey,
     onProxyBlur: () => releaseAll(),
     isCapturingPaste: () => capturingPaste,
+    composesHangul: () => getHost?.()?.composesHangul === true,
   });
   flushPendingTapRef = flushPendingTap;
 
@@ -700,6 +701,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       return frame.top + anchorY * frame.height;
     },
     keyTap,
+    sendText: (text) => send({ type: 'text', text }),
     keyCombo(modCode, keyCode) {
       const bit = modifierBits[modCode] || 0;
       const consumed = consumeLatched();

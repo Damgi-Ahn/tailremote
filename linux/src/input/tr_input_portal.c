@@ -1,5 +1,8 @@
+#include "input/tr_hangul.h"
 #include "input/tr_input_portal.h"
 #include "input/tr_input_xkb.h"
+
+#include <time.h>
 
 #include <math.h>
 #include <string.h>
@@ -192,6 +195,21 @@ void tr_input_portal_magnify(tr_input_portal_t *p, tr_magnify_phase_t phase,
     }
 }
 
+/* IBus handles keys asynchronously: presses injected back to back get reordered or lost
+ * around commits, so keep a minimum gap. Human typing never waits here. */
+static void pace_key_press(tr_input_portal_t *p) {
+    const uint64_t gap_us = 6000u;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint64_t now = (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
+    if (p->last_key_us && now - p->last_key_us < gap_us) {
+        const uint64_t wait = gap_us - (now - p->last_key_us);
+        nanosleep(&(struct timespec){0, (long)(wait * 1000u)}, NULL);
+        now += wait;
+    }
+    p->last_key_us = now;
+}
+
 void tr_input_portal_key(tr_input_portal_t *p, uint32_t evdev_keycode, bool down) {
     if (!tr_input_portal_is_active(p) || !p->ops->keyboard_keycode || evdev_keycode == 0u) {
         return;
@@ -200,7 +218,19 @@ void tr_input_portal_key(tr_input_portal_t *p, uint32_t evdev_keycode, bool down
         p->magnify_synth_ctrl = false;
     }
     key_bit_set(p->pressed_keys, evdev_keycode, down);
+    if (down) pace_key_press(p);
     (void)p->ops->keyboard_keycode(p->ctx, (int32_t)evdev_keycode, down ? 1u : 0u);
+}
+
+static void portal_type_letter(tr_input_portal_t *p, char letter) {
+    const int32_t code = (int32_t)tr_hangul_letter_evdev(letter);
+    const int32_t shift = 42;
+    const bool upper = letter >= 'A' && letter <= 'Z';
+    pace_key_press(p);
+    if (upper) (void)p->ops->keyboard_keycode(p->ctx, shift, 1u);
+    (void)p->ops->keyboard_keycode(p->ctx, code, 1u);
+    (void)p->ops->keyboard_keycode(p->ctx, code, 0u);
+    if (upper) (void)p->ops->keyboard_keycode(p->ctx, shift, 0u);
 }
 
 void tr_input_portal_text(tr_input_portal_t *p, const char *utf8_text) {
@@ -218,10 +248,18 @@ void tr_input_portal_text(tr_input_portal_t *p, const char *utf8_text) {
         if (cp == '\r' && *cur == '\n') {
             cur++;
         }
+        /* GNOME cannot type a Hangul keysym, so type its keys and let the host IME compose. */
+        char hangul[TR_HANGUL_MAX_KEYS + 1];
+        if (p->ops->keyboard_keycode && tr_hangul_dubeolsik(cp, hangul)) {
+            for (const char *k = hangul; *k; ++k) portal_type_letter(p, *k);
+            emitted++;
+            continue;
+        }
         uint32_t sym = tr_input_portal_codepoint_to_keysym(cp);
         if (sym == 0u) {
             continue;
         }
+        pace_key_press(p);
         (void)p->ops->keyboard_keysym(p->ctx, (int32_t)sym, 1u);
         (void)p->ops->keyboard_keysym(p->ctx, (int32_t)sym, 0u);
         emitted++;

@@ -184,6 +184,7 @@ set(TR_LINUX_SOURCES
   src/tr_input_keyboard.c
   src/input/tr_input_outputs.c
   src/input/tr_input_portal.c
+    src/input/tr_hangul.c
   src/input/tr_input_xkb.c
   src/input/tr_input_hypr.c
   src/tr_clipboard_wayland.c
@@ -299,6 +300,11 @@ if(BUILD_TESTING)
   )
   target_link_libraries(test_input_xkb PRIVATE dl)
   add_test(NAME test_input_xkb COMMAND test_input_xkb)
+
+  add_executable(test_hangul tests/test_hangul.c src/input/tr_hangul.c)
+  target_include_directories(test_hangul PRIVATE src)
+  target_compile_options(test_hangul PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME test_hangul COMMAND test_hangul)
 
   add_executable(test_proc
     tests/test_proc.c
@@ -550,6 +556,7 @@ if(BUILD_TESTING)
     src/capture/tr_cursor_hash.c
     src/capture/cursor/tr_cursor_theme.c
     src/input/tr_input_portal.c
+    src/input/tr_hangul.c
     src/input/tr_input_xkb.c
     src/tr_settings.c
     src/tr_json.c

@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { createNaratgeulPad } from './naratgeul-pad.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,6 +16,7 @@ export function installMobileUI({
   input,
   getHost,
   getPrefs,
+  getTouchKeyboard,
   save,
   closePanel,
   restoreStageFocus,
@@ -40,6 +42,33 @@ export function installMobileUI({
 
   let draggingCount = 0;
 
+  const pad = createNaratgeulPad({
+    input,
+    getHost,
+    onAbc: () => {
+      hidePad();
+      input.openSoftKeyboard();
+    },
+    onHide: () => {
+      hidePad();
+      restoreStageFocus?.(dockKeyboard);
+    },
+  });
+  keyBar.after?.(pad.element);
+
+  const padWanted = () => getTouchKeyboard?.() === 'naratgeul';
+  function showPad() {
+    resetKeyboardUi({ closeInput: true });
+    pad.show();
+    zoom?.setKeyboardInset?.(pad.element.offsetHeight, input.getAnchorClientY?.(), 36);
+    refreshTouchMode();
+  }
+  function hidePad() {
+    pad.hide();
+    zoom?.setKeyboardInset?.(0);
+    refreshTouchMode();
+  }
+
   function refreshTouchMode() {
     if (!touchViewer) {
       mouseDock.hidden = true;
@@ -48,8 +77,9 @@ export function installMobileUI({
     }
     const prefs = getPrefs();
     if (!prefs) return;
+    if (pad.isOpen() && !padWanted()) hidePad();
     const mouseOn = prefs.touch !== 'direct';
-    const kbOpen = !keyBar.hidden;
+    const kbOpen = !keyBar.hidden || pad.isOpen();
     if (draggingCount === 0) {
       mouseDock.style.transition = '';
       mouseDock.style.transform = '';
@@ -353,7 +383,7 @@ export function installMobileUI({
     const barHeight = keyBar.offsetHeight || 82;
     const rowHeight = keyBar.firstElementChild?.offsetHeight || 32;
     const rowMargin = rowHeight + 4;
-    const inset = keyBar.hidden ? 0 : kbOffset + barHeight;
+    const inset = !keyBar.hidden ? kbOffset + barHeight : pad.isOpen() ? pad.element.offsetHeight : 0;
     zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), rowMargin);
   }
   if (touchViewer) {
@@ -367,6 +397,7 @@ export function installMobileUI({
 
   const modButtons = new Map();
   input.onModifiersChange = () => {
+    pad.refreshModifiers();
     for (const [code, b] of modButtons) {
       b.setAttribute('aria-pressed', String(input.hasModifier(code)));
     }
@@ -414,11 +445,18 @@ export function installMobileUI({
       btn.addEventListener('mousedown', (e) => e.preventDefault());
     };
 
+    const endComposition = () => {
+      if (input.isSoftKeyboardOpen() && !input.isAndroidProxy?.()) input.openSoftKeyboard();
+    };
+
     const addTap = (row, code, label) => {
       const b = el('button', label);
       b.type = 'button';
       preventBlur(b);
-      b.onclick = () => input.keyTap(code);
+      b.onclick = () => {
+        endComposition();
+        input.keyTap(code);
+      };
       row.append(b);
     };
 
@@ -446,6 +484,7 @@ export function installMobileUI({
     }
     topRow.append(arrowGroup);
     addTap(topRow, 'Delete', 'Del');
+    if (isLinux) addTap(topRow, 'Lang1', '한/영');
 
     const botRow = el('div', null, 'keyBarRow');
     for (const [code, label] of mods) addMod(botRow, code, label);
@@ -453,7 +492,21 @@ export function installMobileUI({
       const b = el('button', label);
       b.type = 'button';
       preventBlur(b);
-      b.onclick = () => input.keyCombo(modCode, keyCode);
+      b.onclick = () => {
+        endComposition();
+        input.keyCombo(modCode, keyCode);
+      };
+      botRow.append(b);
+    }
+
+    if (padWanted()) {
+      const b = el('button', '나랏글');
+      b.type = 'button';
+      preventBlur(b);
+      b.onclick = () => {
+        endComposition();
+        showPad();
+      };
       botRow.append(b);
     }
 
@@ -497,11 +550,16 @@ export function installMobileUI({
     });
   }
 
+  // Clicking elsewhere ends the host's composition, so forget the word being typed.
+  $('stage')?.addEventListener?.('pointerdown', () => pad.commit(), { capture: true, passive: true });
+
   const toggleSoftKeyboard = () => {
     input.flushPendingTap?.();
     closePanel();
     if (input.isSoftKeyboardOpen()) {
       input.closeSoftKeyboard();
+    } else if (padWanted()) {
+      showPad();
     } else {
       input.openSoftKeyboard();
     }

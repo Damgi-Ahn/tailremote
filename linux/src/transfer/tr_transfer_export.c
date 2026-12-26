@@ -189,8 +189,16 @@ void tr_transfer_clipboard_suppress(tr_transfer_t *t) {
     pthread_mutex_unlock(&t->clip_mu);
 }
 
+/* Mutter has no data-control protocol, so every wl-paste briefly takes keyboard focus and breaks
+ * IME composition. Never poll there; explicit clipboard requests still read it once. */
+static bool polling_steals_focus(void) {
+    const char *desktop = getenv("XDG_CURRENT_DESKTOP");
+    return desktop && strstr(desktop, "GNOME");
+}
+
 static void *monitor(void *arg) {
     tr_transfer_t *t = arg;
+    const bool can_poll = !polling_steals_focus();
     pthread_mutex_lock(&t->mu);
     while (!t->monitor_stop) {
         uint64_t wake = t->clip_wake;
@@ -198,7 +206,7 @@ static void *monitor(void *arg) {
         void *ctx = t->clip_ctx;
         pthread_mutex_unlock(&t->mu);
         bool active = cb(ctx, NULL, 0, 0);
-        if (active) {
+        if (active && can_poll) {
             size_t len = 0;
             uint64_t revision = 0;
             uint8_t *frame = poll_clipboard(t, &len, &revision);

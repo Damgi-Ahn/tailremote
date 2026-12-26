@@ -58,6 +58,8 @@ export function renderStreamPanel({
   preference,
   setDataSaver,
   refreshHud,
+  getTouchKeyboard,
+  setTouchKeyboard,
   subscribeRtcStats,
   getLatestRtcStats,
   closePanel,
@@ -96,6 +98,18 @@ export function renderStreamPanel({
       refreshHud();
     },
   );
+  if (touchViewer) {
+    segmentedField(
+      content,
+      t('panel.keyboard'),
+      [
+        ['system', t('panel.keyboardSystem')],
+        ['naratgeul', '나랏글'],
+      ],
+      getTouchKeyboard(),
+      setTouchKeyboard,
+    );
+  }
   if (getHost()?.platform === 'windows') {
     const cadBtn = el('button', t('panel.sendCad'), 'panelActionBtn');
     cadBtn.type = 'button';

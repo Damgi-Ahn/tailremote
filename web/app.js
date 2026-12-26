@@ -86,6 +86,13 @@ function startViewer() {
   const getPrefs = () => prefs;
   let swapCtrlCmd = readStorage('localStorage', 'tailremote.swapCtrlCmd') === '1';
   const getSwapCtrlCmd = () => swapCtrlCmd;
+  let touchKeyboard = readStorage('localStorage', 'tailremote.touchKeyboard') === 'naratgeul' ? 'naratgeul' : 'system';
+  const getTouchKeyboard = () => touchKeyboard;
+  const setTouchKeyboard = (value) => {
+    touchKeyboard = value;
+    writeStorage('localStorage', 'tailremote.touchKeyboard', value);
+    refreshTouchMode();
+  };
   const setSwapCtrlCmd = (enabled) => {
     swapCtrlCmd = Boolean(enabled);
     writeStorage('localStorage', 'tailremote.swapCtrlCmd', swapCtrlCmd ? '1' : '0');
@@ -638,6 +645,8 @@ function startViewer() {
     onHostUpdate: overlay.receiveHostUpdate,
     showToast: (msg, ms) => transfer.showToast(msg, ms),
     restoreStageFocus,
+    getTouchKeyboard,
+    setTouchKeyboard,
   });
   displaySwitcher = installDisplaySwitcher({
     toolbar,
@@ -659,6 +668,7 @@ function startViewer() {
     input,
     getHost,
     getPrefs,
+    getTouchKeyboard,
     save,
     closePanel: panels.closePanel,
     restoreStageFocus,

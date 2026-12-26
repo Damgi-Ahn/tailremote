@@ -428,13 +428,21 @@ export function initSession({
         if (current !== session || video.srcObject !== stream) return;
         video.muted = autoplayBlocked || !getPrefs()?.audio;
         refreshSound();
-        video.play().catch(() => {
-          if (current === session && !video.muted) {
-            autoplayBlocked = true;
-            video.muted = true;
-            refreshSound();
-            video.play().catch(() => {});
+        // iOS Low Power Mode refuses even muted autoplay until the user taps.
+        const askForTap = (error) => {
+          if (error?.name !== 'NotAllowedError' || current !== session || !video.paused) return;
+          $('startVideo').hidden = false;
+        };
+        video.play().catch((error) => {
+          if (current !== session) return;
+          if (video.muted) {
+            askForTap(error);
+            return;
           }
+          autoplayBlocked = true;
+          video.muted = true;
+          refreshSound();
+          video.play().catch(askForTap);
         });
       };
       session.resumeVideo = ensureVideoPlaying;
@@ -629,6 +637,12 @@ export function initSession({
   };
   stage.addEventListener('pointerdown', unlockAutoplayAudio, { capture: true, passive: true });
   window.addEventListener('keydown', unlockAutoplayAudio, { capture: true, passive: true });
+  // The connection overlay covers the stage, and iOS only counts the end of a tap as a user gesture.
+  for (const type of ['touchend', 'click']) {
+    window.addEventListener(type, () => {
+      if (video.paused) unlockAutoplayAudio();
+    }, { capture: true, passive: true });
+  }
   video.addEventListener('pause', () => {
     const session = current;
     session?.onPresentationPause?.();

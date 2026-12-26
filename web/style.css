@@ -306,7 +306,8 @@ body.view-mode {
   .authCode input { transition: none; }
   .authForm.invalid .authCode, .authForm.invalid #unlockInput { animation: none; }
 }
-#unlockSubmit {
+#unlockSubmit,
+#startVideo {
   min-height: 44px;
   background: #2563eb;
   border-color: #3b82f6;
@@ -2032,6 +2033,119 @@ body:not(.touch-mode) .touch-only {
 }
 #keyBar .keyBarArrows button:active {
   background: rgba(255, 255, 255, 0.16);
+}
+#naratgeulPad {
+  position: fixed;
+  z-index: 7;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 6px;
+  padding: 6px max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: rgba(20, 20, 24, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#naratgeulPad[hidden] {
+  display: none;
+}
+.naratgeulTop,
+.naratgeulKeys,
+.naratgeulRow {
+  display: flex;
+  gap: 6px;
+}
+.naratgeulPage {
+  display: grid;
+  gap: 6px;
+}
+.naratgeulPage[hidden] {
+  display: none;
+}
+.naratgeulPreview {
+  flex: 1;
+  align-self: center;
+  overflow: hidden;
+  text-align: center;
+  font-size: 18px;
+  white-space: nowrap;
+  color: #f4f4f5;
+}
+#naratgeulPad button {
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #f4f4f5;
+  font-size: 21px;
+  touch-action: none;
+}
+.naratgeulKeys button,
+.naratgeulRow button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#naratgeulPad .naratgeulTop button {
+  flex: none;
+  min-width: 40px;
+  height: 34px;
+  padding: 0 9px;
+  font-size: 14px;
+}
+#naratgeulPad button:is([data-key='erase'], [data-key='space'], [data-key='enter'], [data-key='stroke'], [data-key='double'], [data-key='punct']) {
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+}
+#naratgeulPad .naratgeulKeys button {
+  height: 34px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+#naratgeulPad [data-page='symbols'] .naratgeulRow {
+  gap: 4px;
+}
+#naratgeulPad [data-page='symbols'] button {
+  height: 38.8px;
+}
+#naratgeulPad [data-page='symbols'] [data-key='space'] {
+  flex-grow: 2;
+}
+#naratgeulPad [data-page='functions'] button {
+  font-size: 14px;
+}
+#naratgeulPad button[aria-pressed='true'] {
+  background: rgba(59, 130, 246, 0.42);
+  color: #dbeafe;
+}
+#naratgeulPad button.pressed {
+  background: rgba(59, 130, 246, 0.6);
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #naratgeulPad {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 6px;
+  }
+  .naratgeulTop,
+  .naratgeulPage {
+    grid-column: 1 / -1;
+  }
+  .naratgeulPage {
+    gap: 4px;
+  }
+  #naratgeulPad button,
+  #naratgeulPad .naratgeulTop button,
+  #naratgeulPad .naratgeulKeys button {
+    height: 30px;
+  }
+  #naratgeulPad [data-page='symbols'] button {
+    height: 23.2px;
+    font-size: 16px;
+  }
 }
 body.touch-mode #full,
 body.touch-mode #toolbar .divider {

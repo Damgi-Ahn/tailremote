@@ -15,6 +15,7 @@ typedef struct tr_input_portal {
     void *ctx;
     uint32_t held_buttons;
     uint64_t pressed_keys[4];
+    uint64_t last_key_us;
     bool magnify_active;
     bool magnify_synth_ctrl;
 } tr_input_portal_t;

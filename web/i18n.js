@@ -1,4 +1,4 @@
-export const I18N_VERSION = '84054103a875';
+export const I18N_VERSION = '32058c082e29';
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -57,6 +57,7 @@ const EN_DICT = {
   "conn.diagIce": "Connecting to host…",
   "conn.diagNoVideo": "Connected · waiting for video…",
   "conn.diagDecode": "Connected · starting video…",
+  "conn.tapToStart": "Tap to start the video",
   "conn.addVirtual": "Add virtual display",
   "conn.sameDevice": "This is your own desktop. Choose another desktop from the TailRemote menu.",
   "conn.displayGone": "This display is no longer connected.",
@@ -110,6 +111,8 @@ const EN_DICT = {
   "panel.dataSaver": "Data Saver",
   "panel.streamModeDesc": "Sharp image with best smoothness when possible. Data Saver uses less bandwidth.",
   "panel.statsHud": "Stats HUD",
+  "panel.keyboard": "On-screen keyboard",
+  "panel.keyboardSystem": "Default",
   "panel.off": "Off",
   "panel.on": "On",
   "panel.sendCad": "Send Ctrl+Alt+Del",

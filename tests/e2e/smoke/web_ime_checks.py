@@ -33,6 +33,7 @@ def run_ime_checks(cdp, session_id, status_state, wait_until):
         for platform in ("windows", "macos", "linux"):
             display_id = f"ime-{platform}"
             status_state["platform"] = platform
+            status_state["composesHangul"] = platform == "linux"
             status_state["displays"][0]["id"] = display_id
             cdp.evaluate("window.__imeInputOpen = false; document.getElementById('reconnect').click()", session_id)
             wait_until(
@@ -148,6 +149,42 @@ def run_ime_checks(cdp, session_id, status_state, wait_until):
                       check('no duplicate text after Enter', []);
                     }
                   }
+                  // iOS sends no composition events: it deletes and reinserts the syllable.
+                  const wait = () => new Promise(resolve => setTimeout(resolve, 40));
+                  const composes = location.pathname.endsWith('linux');
+                  const iosDelete = () => {
+                    const event = new InputEvent('beforeinput', {inputType: 'deleteContentBackward', bubbles: true, cancelable: true});
+                    if (!field.dispatchEvent(event)) return;
+                    field.value = field.value.slice(0, -1);
+                    field.dispatchEvent(new InputEvent('input', {inputType: 'deleteContentBackward', bubbles: true}));
+                  };
+                  const iosInsert = text => {
+                    field.value += text;
+                    field.dispatchEvent(new InputEvent('input', {inputType: 'insertText', data: text, bubbles: true}));
+                  };
+                  const revise = async text => { iosDelete(); iosInsert(text); await wait(); };
+                  if (composes) {
+                  iosInsert('ㅎ'); await wait();
+                  await revise('하'); await revise('한'); await revise('하나');
+                  check('iOS Hangul revisions', ['ㅎ', 'ㅏ', 'ㄴ', 'ㅏ'].map(text => ({op: 7, text})));
+                  await revise('ㄴ');
+                  check('iOS deletes one jamo', pair('Backspace'));
+                  iosInsert(' '); await wait();
+                  check('iOS space after Hangul', [{op: 7, text: ' '}]);
+                  iosDelete();
+                  check('iOS delete after commit', pair('Backspace'));
+                  iosInsert('가');
+                  field.dispatchEvent(new InputEvent('beforeinput', {inputType: 'insertLineBreak', bubbles: true, cancelable: true}));
+                  check('iOS Enter flushes Hangul first', [{op: 7, text: 'ㄱㅏ'}, ...pair('Enter')]);
+                  await wait();
+                  } else {
+                    iosInsert('ㅎ'); await wait();
+                    check('text host gets the jamo as typed', [{op: 7, text: 'ㅎ'}]);
+                    iosDelete(); iosInsert('하'); await wait();
+                    check('text host gets the whole syllable', [...pair('Backspace'), {op: 7, text: '하'}]);
+                  }
+                  iosInsert('a');
+                  check('iOS Latin is immediate', [{op: 7, text: 'a'}]);
                   compose('取消');
                   field.blur();
                   await settle();

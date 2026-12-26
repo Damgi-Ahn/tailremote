@@ -1,3 +1,5 @@
+import { createHangulMirror, hasHangul, isHangul } from './hangul-input.js';
+
 export const modifierBits = {
   ShiftLeft: 1,
   ShiftRight: 1,
@@ -375,6 +377,7 @@ export function installSoftKeyboard({
   onHardwareKey,
   onProxyBlur,
   isCapturingPaste,
+  composesHangul = () => false,
 }) {
   const spacer = '\u200b';
   const androidProxy = isAndroidTouchDevice(touchViewer);
@@ -385,6 +388,8 @@ export function installSoftKeyboard({
   let switchingMode = false;
   let proxyRefocusTimer = 0;
   let onOpenChange = null;
+  const mirror = createHangulMirror();
+  let hangulTimer = 0;
 
   function setInputMode(val) {
     if (!softKeyboard) return;
@@ -392,7 +397,25 @@ export function installSoftKeyboard({
     softKeyboard.setAttribute?.('inputmode', val);
   }
 
+  function syncHangul() {
+    clearTimeout(hangulTimer);
+    hangulTimer = 0;
+    const value = softKeyboard.value.replace(/\u200b/g, '');
+    const { backspaces, text } = mirror.update(value);
+    for (let i = 0; i < backspaces; i++) keyTap('Backspace');
+    if (text) send({ type: 'text', text });
+    if (!isHangul(value.slice(-1))) resetField();
+  }
+
+  function endHangul() {
+    if (hangulTimer) syncHangul();
+    if (mirror.active()) resetField();
+  }
+
   function resetField() {
+    clearTimeout(hangulTimer);
+    hangulTimer = 0;
+    mirror.reset();
     softKeyboard.value = spacer;
     if (typeof softKeyboard.setSelectionRange === 'function') {
       softKeyboard.setSelectionRange(1, 1);
@@ -480,6 +503,7 @@ export function installSoftKeyboard({
 
   softKeyboard.addEventListener('beforeinput', (event) => {
     if (event.isComposing) return;
+    if (event.inputType === 'deleteContentBackward' && (mirror.active() || hangulTimer)) return;
     const special = {
       deleteContentBackward: 'Backspace',
       deleteContentForward: 'Delete',
@@ -493,7 +517,8 @@ export function installSoftKeyboard({
           clearTimeout(compositionTimer);
           compositionTimer = 0;
         }
-        flushText();
+        if (hangulTimer || mirror.active()) endHangul();
+        else flushText();
       }
       keyTap(special);
     }
@@ -513,6 +538,12 @@ export function installSoftKeyboard({
         return;
       }
       compositionCancelled = false;
+    }
+    if (!androidProxy && composesHangul() && !latched.size && (mirror.active() || hangulTimer || hasHangul(softKeyboard.value))) {
+      // iOS deletes and reinserts the syllable in one go; wait for both.
+      clearTimeout(hangulTimer);
+      hangulTimer = setTimeout(syncHangul, 15);
+      return;
     }
     flushText();
   });
@@ -594,6 +625,7 @@ export function installSoftKeyboard({
         onOpenChange?.(true);
         return;
       }
+      endHangul();
       resetField();
       softKeyboard.focus({ preventScroll: true });
     },

@@ -61,6 +61,8 @@ export function installPanels({
   onHostUpdate,
   showToast,
   restoreStageFocus,
+  getTouchKeyboard,
+  setTouchKeyboard,
 }) {
   const content = $('panelContent');
   let activeTrigger = null;
@@ -504,6 +506,8 @@ export function installPanels({
       preference,
       setDataSaver,
       refreshHud,
+      getTouchKeyboard,
+      setTouchKeyboard,
       subscribeRtcStats,
       getLatestRtcStats,
       closePanel,
