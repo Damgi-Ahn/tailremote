@@ -114,7 +114,10 @@ install -Dm644 "${SOURCE_DIR}/linux/packaging/tailremote.desktop" \
 
 install -dm755 "${STAGE_DIR}/usr/share/tailremote/web"
 cp -a "${SOURCE_DIR}/web/." "${STAGE_DIR}/usr/share/tailremote/web/"
+# The upstream CDN lacks this fork's strings, so serve translations from the host.
+sed -i "s#^const DEFAULT_CDN_BASE = .*#const DEFAULT_CDN_BASE = '/i18n';#" "${STAGE_DIR}/usr/share/tailremote/web/i18n.js"
 python3 "${SOURCE_DIR}/scripts/minify-web.py" "${STAGE_DIR}/usr/share/tailremote/web"
+install -Dm644 -t "${STAGE_DIR}/usr/share/tailremote/web/i18n" "${SOURCE_DIR}"/web/i18n/*.json
 
 install -dm755 "${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps"
 ln -s /usr/share/tailremote/web/icon.svg \
@@ -173,15 +176,18 @@ Version: ${VERSION}
 Section: net
 Priority: optional
 Architecture: ${ARCH}
-Maintainer: Lewis Orton <hello@lewiso.com>
-Homepage: https://tailremote.com
+Maintainer: Damgi-Ahn (unofficial build) <159777877+Damgi-Ahn@users.noreply.github.com>
+Homepage: https://github.com/Damgi-Ahn/tailremote
 Installed-Size: ${INSTALLED_SIZE}
 Depends: ${DEPENDS}
 Recommends: ${RECOMMENDS}
 Suggests: tailscale, libnotify-bin
-Description: Native Wayland remote desktop host over Tailscale
+Description: Native Wayland remote desktop host over Tailscale (unofficial build)
  Pure-C11 remote desktop host for Wayland (GNOME, KDE, Hyprland, Sway, Omarchy)
  with hardware-accelerated video encoding and WebRTC streaming.
+ .
+ Unofficial build with Korean input fixes for GNOME, a Naratgeul keypad and
+ a tap-to-start button.
 EOF
 chmod 0644 "${STAGE_DIR}/DEBIAN/control"
 

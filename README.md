@@ -1,3 +1,14 @@
+> [!NOTE]
+> **Unofficial fork of [LewisOrton/tailremote](https://github.com/LewisOrton/tailremote), modified December 2026.** Based on v2.5.0 and licensed under AGPL-3.0, like the original. Please don't report problems with this fork upstream.
+>
+> Changes on this branch:
+> - Korean typed on an iPhone keyboard is composed by the host IME on GNOME Wayland (needs `ibus-hangul`, 2-set layout)
+> - Optional Naratgeul (나랏글) keypad with symbols and function keys, under Stream settings → On-screen keyboard
+> - A tap-to-start button when iOS blocks autoplay
+> - Background clipboard polling is off on GNOME, so text copied on the PC no longer reaches the viewer automatically
+>
+> Tested only with an Ubuntu 24.04 (GNOME 46) host and an iPhone. The install commands below install the official version, not this fork.
+
 <div align="center">
 
 <br />
